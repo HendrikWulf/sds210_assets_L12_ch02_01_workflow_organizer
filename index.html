@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spatial Workflow Organizer</title>
+<style>
+    :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-soft: #dbeafe;
+        --good: #16a34a;
+        --good-soft: #dcfce7;
+        --warn: #f59e0b;
+        --warn-soft: #fef3c7;
+        --danger: #dc2626;
+        --danger-soft: #fee2e2;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+    }
+
+    body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    .app {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+    }
+
+    h1 {
+        margin: 0 0 8px;
+        font-size: 1.8rem;
+    }
+
+    .subtitle {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.5;
+    }
+
+    .controls,
+    .metrics,
+    .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .controls {
+        padding: 18px;
+        margin-bottom: 18px;
+    }
+
+    .toggle-row,
+    .stage-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    button {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 9px 13px;
+        background: #fff;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 0.95rem;
+        transition: 0.2s;
+    }
+
+    button.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: #1d4ed8;
+        font-weight: 700;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr;
+        gap: 18px;
+    }
+
+    @media (max-width: 950px) {
+        .grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .panel {
+        padding: 18px;
+        min-height: 360px;
+    }
+
+    .panel h2 {
+        margin: 0 0 8px;
+        font-size: 1.25rem;
+    }
+
+    .tree {
+        background: var(--code-bg);
+        color: var(--code-text);
+        border-radius: 12px;
+        padding: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88rem;
+        line-height: 1.55;
+        overflow-x: auto;
+    }
+
+    .tree-line {
+        display: block;
+        padding: 2px 4px;
+        border-radius: 6px;
+    }
+
+    .tree-line.active {
+        background: rgba(37, 99, 235, 0.35);
+        color: #ffffff;
+    }
+
+    .flow {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .flow-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        background: #f8fafc;
+        transition: 0.2s;
+    }
+
+    .flow-card.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: inset 4px 0 0 var(--accent);
+    }
+
+    .arrow {
+        text-align: center;
+        color: var(--muted);
+        font-weight: 700;
+    }
+
+    .stage-title {
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+
+    .stage-detail {
+        color: var(--muted);
+        line-height: 1.45;
+    }
+
+    .diagnosis {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 12px;
+        padding: 14px;
+        line-height: 1.5;
+        color: #1e3a8a;
+        min-height: 120px;
+    }
+
+    .metrics {
+        margin-top: 18px;
+        padding: 18px;
+    }
+
+    .meter-row {
+        display: grid;
+        grid-template-columns: 150px 1fr 70px;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .meter-label {
+        font-weight: 800;
+    }
+
+    .meter {
+        height: 14px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .meter-fill {
+        height: 100%;
+        width: 85%;
+        background: var(--danger);
+        transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .score {
+        text-align: right;
+        font-weight: 800;
+    }
+
+    .checklist {
+        margin: 12px 0 0;
+        padding-left: 18px;
+        line-height: 1.7;
+    }
+
+    .tag {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-left: 5px;
+    }
+
+    .tag.good {
+        background: var(--good-soft);
+        color: #166534;
+    }
+
+    .tag.warn {
+        background: var(--warn-soft);
+        color: #92400e;
+    }
+</style>
+</head>
+<body>
+<div class="app">
+    <h1>Spatial Workflow Organizer</h1>
+    <p class="subtitle">
+        Explore how a single giant notebook can grow into a clearer, more reproducible spatial project.
+        Click the stages to see where each part belongs and why it matters.
+    </p>
+
+    <section class="controls">
+        <strong>Choose a workflow view</strong>
+        <div class="toggle-row">
+            <button class="mode active" data-mode="giant">Giant notebook</button>
+            <button class="mode" data-mode="structured">Structured project</button>
+        </div>
+
+        <strong style="display:block; margin-top:16px;">Inspect a project stage</strong>
+        <div class="stage-row">
+            <button class="stage active" data-stage="raw">Raw data</button>
+            <button class="stage" data-stage="notebook">Notebook narrative</button>
+            <button class="stage" data-stage="src">Reusable module</button>
+            <button class="stage" data-stage="processed">Processed data</button>
+            <button class="stage" data-stage="outputs">Outputs</button>
+            <button class="stage" data-stage="main">Orchestration</button>
+        </div>
+    </section>
+
+    <section class="grid">
+        <article class="panel">
+            <h2>Project folder tree</h2>
+            <div class="tree" id="tree"></div>
+        </article>
+
+        <article class="panel">
+            <h2>Data flow</h2>
+            <div class="flow" id="flow"></div>
+        </article>
+
+        <article class="panel">
+            <h2>Why this helps</h2>
+            <div class="diagnosis" id="diagnosis"></div>
+            <ul class="checklist" id="checklist"></ul>
+        </article>
+    </section>
+
+    <section class="metrics">
+        <div class="meter-row">
+            <div class="meter-label">Fragility</div>
+            <div class="meter"><div class="meter-fill" id="fragility-meter"></div></div>
+            <div class="score" id="fragility-score">85%</div>
+        </div>
+        <div class="meter-row">
+            <div class="meter-label">Reproducibility</div>
+            <div class="meter"><div class="meter-fill" id="repro-meter"></div></div>
+            <div class="score" id="repro-score">25%</div>
+        </div>
+    </section>
+</div>
+
+<script>
+    const modes = document.querySelectorAll(".mode");
+    const stages = document.querySelectorAll(".stage");
+    const tree = document.getElementById("tree");
+    const flow = document.getElementById("flow");
+    const diagnosis = document.getElementById("diagnosis");
+    const checklist = document.getElementById("checklist");
+    const fragilityMeter = document.getElementById("fragility-meter");
+    const fragilityScore = document.getElementById("fragility-score");
+    const reproMeter = document.getElementById("repro-meter");
+    const reproScore = document.getElementById("repro-score");
+
+    const data = {
+        giant: {
+            tree: [
+                ["notebook", "my_project/"],
+                ["notebook", "└── analysis_final_FINAL_v3.ipynb"],
+                ["raw", "    ├── manually_edited_stations.csv"],
+                ["outputs", "    └── map_export.png"]
+            ],
+            flow: [
+                ["notebook", "Everything happens in one long notebook"],
+                ["raw", "Raw data may be edited manually or overwritten"],
+                ["notebook", "Cleaning, analysis, plotting, and exports are mixed"],
+                ["outputs", "Outputs are difficult to reproduce later"]
+            ],
+            fragility: 85,
+            reproducibility: 25
+        },
+        structured: {
+            tree: [
+                ["root", "my-spatial-project/"],
+                ["main", "├── README.md"],
+                ["main", "├── environment.yml"],
+                ["raw", "├── data/"],
+                ["raw", "│   ├── raw/"],
+                ["processed", "│   └── processed/"],
+                ["notebook", "├── notebooks/"],
+                ["notebook", "│   ├── 01_exploration.ipynb"],
+                ["notebook", "│   └── 02_analysis.ipynb"],
+                ["outputs", "├── outputs/"],
+                ["src", "└── src/"],
+                ["src", "    └── spatial_utils.py"]
+            ],
+            flow: [
+                ["raw", "Read untouched data from data/raw/"],
+                ["notebook", "Use notebooks to explain the scientific narrative"],
+                ["src", "Call reusable functions from src/ modules"],
+                ["processed", "Write cleaned data to data/processed/"],
+                ["outputs", "Export maps, figures, and tables to outputs/"],
+                ["main", "Optionally orchestrate the full pipeline with main.py"]
+            ],
+            fragility: 25,
+            reproducibility: 85
+        }
+    };
+
+    const explanations = {
+        raw: {
+            text: "Raw data should be treated as read-only. Any filtering, renaming, reprojection, or cleaning should happen in Python so the workflow can be rerun from the original inputs.",
+            checks: ["Original inputs stay untouched", "Cleaning steps are visible", "Updated datasets can be processed again"]
+        },
+        notebook: {
+            text: "A notebook is strongest as a narrative layer: it combines explanation, code, maps, and interpretation. It should not become a storage place for every helper function.",
+            checks: ["Markdown explains why", "Code cells stay focused", "Readers can follow the story"]
+        },
+        src: {
+            text: "Reusable helper functions belong in modules inside src/. This keeps notebooks shorter and lets multiple notebooks share the same tested logic.",
+            checks: ["Less copy-paste", "Bug fixes happen once", "Reusable tools are easier to test"]
+        },
+        processed: {
+            text: "Processed data are generated outputs from your cleaning pipeline. They can be reused, but they should always be traceable back to raw data and code.",
+            checks: ["Intermediate results are saved", "Downstream notebooks have stable inputs", "Transformations remain documented"]
+        },
+        outputs: {
+            text: "Outputs contain final maps, figures, tables, and reports. Separating them from code and raw data makes project review and sharing easier.",
+            checks: ["Final products are easy to find", "Exports do not clutter notebooks", "Results can be regenerated"]
+        },
+        main: {
+            text: "A main script or orchestrator is useful for larger projects. It runs workflow steps in the correct order and reduces the chance of human execution errors.",
+            checks: ["One command can rerun the pipeline", "Notebook order is explicit", "Automation becomes possible"]
+        }
+    };
+
+    function getMode() {
+        return document.querySelector(".mode.active").dataset.mode;
+    }
+
+    function getStage() {
+        return document.querySelector(".stage.active").dataset.stage;
+    }
+
+    function render() {
+        const mode = getMode();
+        const stage = getStage();
+        const current = data[mode];
+
+        tree.innerHTML = current.tree
+            .map(([key, label]) => `<span class="tree-line ${key === stage ? "active" : ""}">${label}</span>`)
+            .join("");
+
+        flow.innerHTML = current.flow
+            .map(([key, label], index) => `
+                <div class="flow-card ${key === stage ? "active" : ""}">
+                    <div class="stage-title">${index + 1}. ${label}</div>
+                    <div class="stage-detail">${key === stage ? explanations[stage].text : "Click the matching stage to inspect its role."}</div>
+                </div>
+                ${index < current.flow.length - 1 ? '<div class="arrow">↓</div>' : ''}
+            `)
+            .join("");
+
+        diagnosis.innerHTML = `
+            <strong>${mode === "giant" ? "Current risk:" : "Current advantage:"}</strong>
+            ${explanations[stage].text}
+            <span class="tag ${mode === "giant" ? "warn" : "good"}">
+                ${mode === "giant" ? "harder to rerun" : "more reproducible"}
+            </span>
+        `;
+
+        checklist.innerHTML = explanations[stage].checks
+            .map(item => `<li>${item}</li>`)
+            .join("");
+
+        fragilityMeter.style.width = `${current.fragility}%`;
+        fragilityMeter.style.background = current.fragility > 60 ? "var(--danger)" : current.fragility > 35 ? "var(--warn)" : "var(--good)";
+        fragilityScore.textContent = `${current.fragility}%`;
+
+        reproMeter.style.width = `${current.reproducibility}%`;
+        reproMeter.style.background = current.reproducibility > 60 ? "var(--good)" : current.reproducibility > 35 ? "var(--warn)" : "var(--danger)";
+        reproScore.textContent = `${current.reproducibility}%`;
+    }
+
+    modes.forEach(button => {
+        button.addEventListener("click", () => {
+            modes.forEach(b => b.classList.remove("active"));
+            button.classList.add("active");
+            render();
+        });
+    });
+
+    stages.forEach(button => {
+        button.addEventListener("click", () => {
+            stages.forEach(b => b.classList.remove("active"));
+            button.classList.add("active");
+            render();
+        });
+    });
+
+    render();
+</script>
+</body>
+</html>
